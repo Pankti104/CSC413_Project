@@ -1,5 +1,55 @@
 # CSC413_Project
 
+## Model
+
+### Architecture
+
+We use an encoder-only Transformer that reads a 30-day window of features for one stock and predicts that stock's 5-day return. The forward pass is shown below.
+
+![Model architecture](csc413_model_architecture.png)
+
+**Input:** a window of shape (30, 8): 30 trading days, 8 features per day (daily return, adjusted-close return, log return, ratios of price to its 10-day and 20-day moving averages, 20-day rolling volatility, relative volume, and 14-day RSI).
+**Linear embedding:** each day's 8 features are projected into a 16-dimensional vector.
+**Positional encoding:** fixed sinusoidal encodings are added so the model knows the order of the days. Dropout (0.3) is applied afterwards.
+**Transformer encoder layer:** 4-head self-attention, followed by a feed-forward network (16 to 64 to 16, ReLU). Each block has a residual connection and layer normalization.
+**Last-day vector:** the encoder output for day 30, which has attended to the whole window, is taken as the summary of the window.
+**Linear output layer:** produces one standardized value.
+
+### Number of parameters
+
+Each model has 3,441 trainable parameters (10,323 for the 3 model ensemble).
+
+- **Embedding (8 to 16):** 8 x 16 + 16 = 144
+- **Attention:** four 16 x 16 layers, each 16 x 16 + 16 = 272, so 1,088
+- **Feed-forward (16 to 64 to 16):** (16 x 64 + 64) + (64 x 16 + 16) = 2,128
+- **Layer norms:** 2 x 32 = 64
+- **Output:** 16 + 1 = 17
+
+Total: 144 + 1,088 + 2,128 + 64 + 17 = 3,441.
+
+### Model examples
+
+Both examples come from the test set. The successful example is the sample with the smallest error and the correct predicted direction. The unsuccessful example is the sample with the largest error.
+
+**Successful example: GOOGL**
+
+- Prediction date: 2026-11-02 
+- Target date: 2026-11-09
+- Predicted 5-day return: +3.87%
+- Actual 5-day return: +3.28%
+
+The model predicted a rise of about 3.9% and the stock rose about 3.3%, so the direction was right and the error was only about 0.6 percentage points.
+
+**Unsuccessful example: NFLX**
+
+- Prediction date: 2026-02-23
+- Target date: 2026-03-02
+- Predicted 5-day return: +0.71%
+- Actual 5-day return: +27.72%
+
+The model predicted an almost flat week, but the stock rose by about 27.7%, an error of about 27 percentage points. The model's inputs are only past price and volume features, such as returns, moving-average ratios, volatility, volume and RSI. It has no access to news, earnings or other events, so a sudden jump driven by new information cannot be anticipated from those features. This is an example of the limitation of the model.
+
+
 ## Training
 The model was trained with Huber loss using delta equal to 1. We used AdamW with a learning rate of 0.001, weight decay of 0.0001, and a batch size of 64. Training ran for at most 50 epochs, with early stopping based on validation MSE and a patience of 10 epochs. The checkpoint with the lowest validation MSE was retained.
 !Training and validation Huber loss for seeds 0, 1, and 2

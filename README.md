@@ -8,12 +8,12 @@ We use an encoder-only Transformer that reads a 30-day window of features for on
 
 ![Model architecture](csc413_model_architecture.png)
 
-**Input:** a window of shape (30, 8): 30 trading days, 8 features per day (daily return, adjusted-close return, log return, ratios of price to its 10-day and 20-day moving averages, 20-day rolling volatility, relative volume, and 14-day RSI).
-**Linear embedding:** each day's 8 features are projected into a 16-dimensional vector.
-**Positional encoding:** fixed sinusoidal encodings are added so the model knows the order of the days. Dropout (0.3) is applied afterwards.
-**Transformer encoder layer:** 4-head self-attention, followed by a feed-forward network (16 to 64 to 16, ReLU). Each block has a residual connection and layer normalization.
-**Last-day vector:** the encoder output for day 30, which has attended to the whole window, is taken as the summary of the window.
-**Linear output layer:** produces one standardized value.
+- **Input:** a window of shape (30, 8): 30 trading days, 8 features per day (daily return, adjusted-close return, log return, ratios of price to its 10-day and 20-day moving averages, 20-day rolling volatility, relative volume, and 14-day RSI).
+- **Linear embedding:** each day's 8 features are projected into a 16-dimensional vector.
+- **Positional encoding:** fixed sinusoidal encodings are added so the model knows the order of the days. Dropout (0.3) is applied afterwards.
+- **Transformer encoder layer:** 4-head self-attention, followed by a feed-forward network (16 to 64 to 16, ReLU). Each block has a residual connection and layer normalization.
+- **Last-day vector:** the encoder output for day 30, which has attended to the whole window, is taken as the summary of the window.
+- **Linear output layer:** produces one standardized value.
 
 ### Number of parameters
 

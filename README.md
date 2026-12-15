@@ -49,6 +49,38 @@ The model predicted a rise of about 3.9% and the stock rose about 3.3%, so the d
 
 The model predicted an almost flat week, but the stock rose by about 27.7%, an error of about 27 percentage points. The model's inputs are only past price and volume features, such as returns, moving-average ratios, volatility, volume and RSI. It has no access to news, earnings or other events, so a sudden jump driven by new information cannot be anticipated from those features. This is an example of the limitation of the model.
 
+## Data
+
+### Source
+- **Data source:** Historical daily equity data downloaded from Yahoo Finance via `yfinance`  (`interval="1d"`, `period="10y"`, `auto_adjust=False`) for `META`, `AAPL`, `AMZN`, `NFLX`, and `GOOGL`.
+
+### Summary Statistics
+- 5 stocks (`META`, `AAPL`, `AMZN`, `NFLX`, `GOOGL`) over a 10-year daily window, with 30 trading days per sequence, a 5 trading day horizon prediction target, and **13 features** (8 numeric features + 5 one-hot company indicators).
+- **Overall dataset (`12,225` sequences total; `2,445` per stock):**
+  - Prediction dates: `2017-02-23` to `2026-11-27` (`target_end_date` up to `2026-12-04`).
+- **Per-split summary (`target_r5` in percentage points):**
+  - **Train (`8,540` sequences; `1,708` per stock):** prediction dates `2017-02-23` to `2023-12-05` (`target_end_date` up to `2023-12-12`); 
+  - **Validation (`1,840` sequences; `368` per stock):** prediction dates `2023-12-13` to `2025-06-03` (`target_end_date` up to `2025-06-10`); 
+  - **Test (`1,845` sequences; `369` per stock):** prediction dates `2025-06-11` to `2026-11-27` (`target_end_date` up to `2026-12-04`); 
+
+### Data Transformations and Preprocessing
+- **Cleaning:** Sorts chronologically. Drops duplicate dates, missing dates, and invalid entries(i.e. infinite and non-negative values).
+
+- **Feature engineering (`add_indicators_and_target`):**
+  - Returns & relative prices: `Close_rel`, `Adj_Close_rel`,
+  - Moving averages (The ratio of the 10-day and 20-day rolling average on `Adj Close` to `Adj Close`): `ma_ratio_10`, `ma_ratio_20`.
+  - Volatility (20-day rolling std of `log_return`): `rolling_vol_20`.
+  - Volume (20-day rolling mean of `log(1 + Volume)`): `log_volume_ratio`.
+  - RSI (14-day RSI on `Adj Close`): `rsi_14`.
+  - Categorical encoding: `company_META`, `company_AAPL`, `company_AMZN`, `company_NFLX`, `company_GOOGL`.
+  - Drops any invalid entries after engineering. 
+
+- **Target (`target_r5`):** 5-trading-day percentage return on `Adj Close`: `((future_price - adj_close) / adj_close) * 100`. future_price is the adjusted close 5-days after pridiction dates. 
+
+- **Normalization:** Z-score normalization (`(x - mean) / std`) on the 8 numeric feature. Mean and standard deviationa are calulcted from the training set of the data. 
+
+### Train / Validation / Test Split
+- **Chronological ~70% / ~15% / ~15% split:** `get_split_dates()` computes shared `train_cut` and `val_cut` dates from the sorted union of dates across all five stocks (yielding `8,540` / `1,840` / `1,845` valid sequences).
 
 ## Training
 The model was trained with Huber loss using delta equal to 1. We used AdamW with a learning rate of 0.001, weight decay of 0.0001, and a batch size of 64. Training ran for at most 50 epochs, with early stopping based on validation MSE and a patience of 10 epochs. The checkpoint with the lowest validation MSE was retained.

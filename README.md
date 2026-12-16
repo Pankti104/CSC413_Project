@@ -1,5 +1,11 @@
 # CSC413_Project
 
+## Introduction
+
+Short-term stock movements are noisy and shaped by market sentiment, company news, and broader economic trends. In this project, we test how much predictive signal a sequence model can extract from historical market data alone by framing 5-day stock return forecasting as a sequence-to-regression task across five technology stocks: `META`, `AAPL`, `AMZN`, `NFLX`, and `GOOGL`.
+
+Given a 30-day window of daily price, volume, and technical-indicator features for one stock, we predict its 5-day percentage return using an encoder-only Transformer (one encoder layer, fixed sinusoidal positional encodings, and last-time-step pooling). We pool windows across all five stocks to train a shared model averaged over three random seeds, keep splits chronological, and rank the five predictions to pick the highest-return stock.
+
 ## Model
 
 ### Architecture
